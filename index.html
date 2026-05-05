@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DELE A2 Simulacro</title>
+    <style>
+        :root {
+            --primary: #c62828;
+            --dark: #121212;
+            --bg: #ffffff;
+            --card-bg: #f5f5f5;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--dark);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: 700;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        main {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .task-box {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .audio-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .audio-btn:active { opacity: 0.8; transform: scale(0.98); }
+
+        .options-container { display: flex; flex-direction: column; gap: 12px; }
+
+        .opt-button {
+            background: white;
+            border: 2px solid #ddd;
+            padding: 18px;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .opt-button.active {
+            border-color: var(--primary);
+            background: #ffebee;
+        }
+
+        .input-text {
+            width: 100%;
+            padding: 18px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        footer {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+
+        .btn-next {
+            background: #212121;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 18px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        /* Resultados */
+        .res-card { border: 1px solid #ddd; padding: 15px; border-radius: 10px; margin-bottom: 10px; }
+        .correct-txt { color: #2e7d32; font-weight: bold; }
+        .wrong-txt { color: #c62828; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>DELE A2 - EXAMEN COMPLETO</header>
+
+<main id="app-content">
+    <!-- Carga dinámica -->
+</main>
+
+<footer id="nav-bar">
+    <button class="btn-next" onclick="processNext()">SIGUIENTE TAREA</button>
+</footer>
+
+<script>
+    const data = [
+        {
+            type: "choice",
+            audio: "Hola Elena, finalmente no vamos al teatro porque no hay entradas. El restaurante está cerrado por reforma, así que mejor ven a mi casa y pedimos una pizza para ver la televisión.",
+            q: "¿Qué van a hacer finalmente?",
+            opts: ["Ir al teatro", "Cenar fuera", "Quedarse en casa"],
+            ans: 2,
+            txt: "Descarta teatro (entradas) y restaurante (reforma)."
+        },
+        {
+            type: "choice",
+            audio: "Atención pasajeros, el tren con destino Valencia saldrá por la vía cuatro en lugar de la vía seis. Repetimos, vía cuatro.",
+            q: "¿Por qué vía sale el tren?",
+            opts: ["Vía seis", "Vía cuatro", "Vía dos"],
+            ans: 1,
+            txt: "Cambio de vía de última hora."
+        },
+        {
+            type: "input",
+            audio: "Hola, soy Pablo. He tenido un problema con el coche y no puedo ir a buscarte. Coge un taxi y nos vemos en el hotel a las siete.",
+            q: "Se verán en el ______.",
+            ans: "hotel",
+            txt: "El encuentro final es en el hotel."
+        },
+        {
+            type: "choice",
+            audio: "Mañana bajarán las temperaturas y tendremos nieve en las montañas. En la costa habrá mucho viento.",
+            q: "¿Dónde nevará?",
+            opts: ["En la costa", "En las montañas", "En toda la ciudad"],
+            ans: 1,
+            txt: "Asocia nieve con montañas."
+        },
+        {
+            type: "input",
+            audio: "Para entrar al museo necesita mostrar su carné de estudiante o pagar la entrada de diez euros.",
+            q: "La entrada cuesta ______ euros.",
+            ans: "diez",
+            txt: "El precio mencionado es diez."
+        }
+    ];
+
+    let current = 0;
+    let userAnswers = [];
+    let selected = null;
+    let synth = window.speechSynthesis;
+
+    function render() {
+        const item = data[current];
+        const content = document.getElementById('app-content');
+        selected = null;
+
+        let html = `
+            <div class="task-box">
+                <b>Tarea ${current + 1} de ${data.length}</b>
+                <p>Escucha el audio y responde a la pregunta.</p>
+            </div>
+            <button class="audio-btn" id="play-trigger">
+                <span>🔊</span> REPRODUCIR AUDIO
+            </button>
+            <div class="task-box">
+                <p style="font-weight:bold">${item.q}</p>
+        `;
+
+        if(item.type === "choice") {
+            html += `<div class="options-container">`;
+            item.opts.forEach((o, i) => {
+                html += `<button class="opt-button" onclick="selectOpt(${i}, this)">${o}</button>`;
+            });
+            html += `</div>`;
+        } else {
+            html += `<input type="text" id="ans-text" class="input-text" placeholder="Escribe tu respuesta..." autocomplete="off">`;
+        }
+
+        html += `</div>`;
+        content.innerHTML = html;
+
+        // Listener específico para Android (algunas versiones requieren gesto explícito)
+        document.getElementById('play-trigger').onclick = () => {
+            speak(item.audio);
+        };
+    }
+
+    function speak(text) {
+        if (synth.speaking) synth.cancel();
+        
+        // Android fix: Asegurar que el objeto se crea tras el click
+        const utter = new SpeechSynthesisUtterance(text);
+        
+        // Forzar idioma y voz en Android
+        const voices = synth.getVoices();
+        const spanishVoice = voices.find(v => v.lang.startsWith('es'));
+        if(spanishVoice) utter.voice = spanishVoice;
+        
+        utter.lang = 'es-ES';
+        utter.rate = 0.85;
+        synth.speak(utter);
+    }
+
+    function selectOpt(idx, btn) {
+        selected = idx;
+        document.querySelectorAll('.opt-button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function processNext() {
+        const item = data[current];
+        let val;
+
+        if(item.type === "choice") {
+            if(selected === null) return alert("Selecciona una opción");
+            val = selected;
+        } else {
+            val = document.getElementById('ans-text').value.trim().toLowerCase();
+            if(!val) return alert("Escribe algo");
+        }
+
+        userAnswers.push(val);
+        current++;
+
+        if(current < data.length) {
+            render();
+            document.getElementById('app-content').scrollTop = 0;
+        } else {
+            showFinal();
+        }
+    }
+
+    function showFinal() {
+        document.getElementById('nav-bar').style.display = 'none';
+        const content = document.getElementById('app-content');
+        let score = 0;
+        let html = `<h2>Resultados</h2>`;
+
+        data.forEach((item, i) => {
+            const u = userAnswers[i];
+            const isCorrect = (item.type === "choice") ? u === item.ans : u === item.ans.toLowerCase();
+            if(isCorrect) score++;
+
+            html += `
+                <div class="res-card">
+                    <div class="${isCorrect?'correct-txt':'wrong-txt'}">${isCorrect?'✓ Correcto':'✗ Error'}</div>
+                    <p><b>${item.q}</b></p>
+                    <p>Tú: ${item.type==='choice'?item.opts[u]:u}</p>
+                    ${!isCorrect?`<p class="correct-txt">Correcta: ${item.type==='choice'?item.opts[item.ans]:item.ans}</p>`:''}
+                    <div style="font-size:0.8rem; border-top:1px solid #eee; padding-top:5px; margin-top:5px;"><i>Audio: "${item.audio}"</i></div>
+                </div>
+            `;
+        });
+
+        content.innerHTML = `<h1 style="text-align:center">${score}/${data.length}</h1>` + html + 
+        `<button class="btn-next" onclick="location.reload()" style="margin-top:20px">REPETIR</button>`;
+    }
+
+    // Inicialización para Android (carga voces)
+    window.speechSynthesis.onvoiceschanged = () => { synth.getVoices(); };
+    render();
+</script>
+
+</body>
+</html>
